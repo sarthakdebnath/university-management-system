@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: auto;
+        }
+
+        header, .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 { margin: 0 0 8px; }
+        h2 { margin-top: 0; font-size: 20px; }
+
+        .subtitle { color: #64748b; }
+
+        .panel, .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,.06);
+            margin-bottom: 22px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+        }
+
+        .card h3 {
+            color: #64748b;
+            font-size: 14px;
+            font-weight: normal;
+            margin: 0 0 12px;
+        }
+
+        .number {
+            color: #2563eb;
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .nav-link, button {
+            display: inline-block;
+            padding: 12px 17px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover, .nav-link:hover { background: #1d4ed8; }
+
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .field { flex: 1; min-width: 150px; }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+            color: #1e293b;
+        }
+
+        .table-wrapper { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 14px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th { background: #eff6ff; }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .empty { color: #64748b; }
+
+        .links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 24px 0;
+        }
+
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 16px; }
+            .panel { padding: 16px; }
+            form button { width: 100%; }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <header>
+        <div>
+            <h1>{{ title }}</h1>
+            <p class="subtitle">
+                Read-only records, filters and database analytics
+            </p>
+        </div>
+        <a class="nav-link" href="/">Main Page</a>
+    </header>
+
+    <nav class="links">
+        <a class="nav-link" href="/analytics">Analytics Dashboard</a>
+        <a class="nav-link" href="/records/departments">Departments</a>
+        <a class="nav-link" href="/records/courses">Courses</a>
+        <a class="nav-link" href="/records/results">Results</a>
+        <a class="nav-link" href="/records/hostels">Hostels</a>
+    </nav>
+
+    {% if error %}
+        <div class="error">
+            <strong>Error:</strong> {{ error }}
+        </div>
+    {% else %}
+
+        <section class="cards">
+            {% for label, value in metrics %}
+                <div class="card">
+                    <h3>{{ label }}</h3>
+                    <div class="number">{{ value }}</div>
+                </div>
+            {% endfor %}
+        </section>
+
+        <section class="panel">
+            <h2>Filter and Sort Records</h2>
+
+            <form method="GET">
+                {% if table_name != "results" %}
+                    <div class="field">
+                        <label for="search">Search by name</label>
+                        <input
+                            id="search"
+                            name="search"
+                            value="{{ search_text }}"
+                            placeholder="Enter a name"
+                        >
+                    </div>
+                {% endif %}
+
+                {% if table_name == "results" %}
+                    <div class="field">
+                        <label for="grade">Grade</label>
+                        <select id="grade" name="grade">
+                            <option value="">All grades</option>
+                            {% for g in ["A+", "A", "B+", "B", "C"] %}
+                                <option value="{{ g }}"
+                                    {% if grade_filter == g %}selected{% endif %}>
+                                    {{ g }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="min_marks">Minimum marks</label>
+                        <input
+                            id="min_marks"
+                            name="min_marks"
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="any"
+                            value="{{ min_marks }}"
+                            placeholder="e.g. 75"
+                        >
+                    </div>
+                {% endif %}
+
+                <div class="field">
+                    <label for="sort">Sort by</label>
+                    <select id="sort" name="sort">
+                        {% if table_name == "departments" %}
+                            <option value="name" {% if sort_by == "name" %}selected{% endif %}>Department name</option>
+                            <option value="id" {% if sort_by == "id" %}selected{% endif %}>Department ID</option>
+                        {% elif table_name == "courses" %}
+                            <option value="name" {% if sort_by == "name" %}selected{% endif %}>Course name</option>
+                            <option value="credits" {% if sort_by == "credits" %}selected{% endif %}>Credits</option>
+                            <option value="id" {% if sort_by == "id" %}selected{% endif %}>Course ID</option>
+                        {% elif table_name == "results" %}
+                            <option value="marks" {% if sort_by == "marks" %}selected{% endif %}>Marks</option>
+                            <option value="grade" {% if sort_by == "grade" %}selected{% endif %}>Grade</option>
+                            <option value="id" {% if sort_by == "id" %}selected{% endif %}>Result ID</option>
+                        {% elif table_name == "hostels" %}
+                            <option value="capacity" {% if sort_by == "capacity" %}selected{% endif %}>Capacity</option>
+                            <option value="name" {% if sort_by == "name" %}selected{% endif %}>Hostel name</option>
+                            <option value="id" {% if sort_by == "id" %}selected{% endif %}>Hostel ID</option>
+                        {% endif %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="direction">Order</label>
+                    <select id="direction" name="direction">
+                        <option value="asc" {% if direction == "asc" %}selected{% endif %}>Ascending</option>
+                        <option value="desc" {% if direction == "desc" %}selected{% endif %}>Descending</option>
+                    </select>
+                </div>
+
+                <button type="submit">Apply</button>
+                <a class="nav-link" href="/records/{{ table_name }}">Reset</a>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="section-heading">
+                <h2>Records</h2>
+                <span class="subtitle">{{ rows|length }} record(s) displayed</span>
+            </div>
+
+            {% if rows %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                {% for column in columns %}
+                                    <th>{{ column }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                <tr>
+                                    {% for value in row %}
+                                        <td>{{ value if value is not none else "—" }}</td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty">No records match the selected filters.</p>
+            {% endif %}
+        </section>
+
+    {% endif %}
+
+    <footer>University Management System · Flask and Oracle Database</footer>
+</div>
+</body>
+</html>
